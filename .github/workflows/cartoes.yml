@@ -1,0 +1,45 @@
+name: Cartões do No Grifo
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['cartoes.py','direto.js','.github/workflows/cartoes.yml','404.html']
+  schedule:
+    - cron: '8,38 * * * *'
+permissions:
+  contents: write
+  pages: write
+concurrency: cartoes-nogrifo
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    if: github.repository == 'Gryphon13/nogrifo' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          repository: Gryphon13/biblioteca-jogos
+          path: fonte
+          persist-credentials: false
+          sparse-checkout: |
+            obra
+            ensaio
+            covers
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python3 -m pip install 'pillow==11.3.0'
+      - run: python3 cartoes.py fonte
+      - name: Publicar somente as prévias
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A -- catalogo.json detalhes.json reservas.json arte midia ':(glob)*/index.html' ':!fonte'
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Sincroniza prévias públicas do No Grifo'
+            git push origin HEAD:main
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+          fi
