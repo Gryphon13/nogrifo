@@ -186,6 +186,10 @@ for code in (set(old.get('codes',[]))|set(old.get('aliases',{})))-cards.keys()-{
         if 'name="ug-route" content="#' in page.read_text() and '?ref=' in page.read_text():continue
         page.write_text(tpl)
 save('reservas.json',reserved)
+# Uma campanha pode compartilhar destino com outras. Cada código precisa de página própria.
+for code in managed:
+    if code not in cards or not (Path(code)/'index.html').is_file():
+        raise ValueError('Falta a prévia do atalho '+code)
 save('catalogo.json',{'routes':routes,'codes':sorted(cards),'warnings':warnings,'aliases':{k[6:]:c for k,c in reserved.items() if k.startswith('alias:') and c in cards}})
 save('detalhes.json',details)
 print(len(cards),'cartões,',len(media),'links de mídia,',len(warnings),'avisos')
