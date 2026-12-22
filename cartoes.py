@@ -46,7 +46,9 @@ def allocate(route,name):
 def register(code,route,title,desc,cover,source='',note=''):
     if not re.fullmatch('[a-z0-9-]{1,60}',code) or code in blocked:raise ValueError(code)
     cards[code]=[route,title,desc,cover,source,note]
-    if route and (code not in managed or managed[code]['kind']!='campaign'):routes.setdefault(route,code)
+    if route and (code not in managed or managed[code]['kind']!='campaign'):
+        if code in managed and routes.get(route,'').startswith(('ler-','post-')):routes[route]=code
+        else:routes.setdefault(route,code)
 Path('arte').mkdir(exist_ok=True)
 def banner(code,title,covers):
     path=Path('arte')/(code+'.jpg')
@@ -117,7 +119,9 @@ for code,r in managed.items():
         register(code,dest,title,'Seleção de Fábio Souza · Universo Gryphon' if r['kind']=='list' else 'Encontra lá no Grifo · Universo Gryphon',banner(code,title,covers))
 for target,(title,desc,img) in sorted(entries.items(),key=lambda it:('series:' not in it[0],it[0])):
     route=encoded(target)
-    if route in routes and not routes[route].startswith(('post-','ler-')):continue
+    if route in routes and not routes[route].startswith(('post-','ler-')):
+        if route in reserved and reserved[route]!=routes[route] and reserved[route] not in managed:register(reserved[route],route,title,desc,img)
+        continue
     code=allocate(route,'carteiro' if title=='Um jogo de carteiro' else title)
     register(code,route,title,desc,img);routes[route]=code
 route='#analises?arquivo=acervo'
@@ -133,7 +137,7 @@ for r in sources:
     image=note.get('image') or r.get('image')
     code=allocate(route,('video-' if vid else 'ler-')+title[:30]+'-'+token[:6])
     register(code,route,title,r['source'],image,url,note.get('phrase',''))
-    media[token]=[url,title,r['source'],image,vid]
+    media[token]=[url,title,r['source'],image,vid,r.get('date')]
 def esc(s):return html.escape(str(s),quote=True)
 def output(code,original,row):
     route,title,desc,image,source,note=row
