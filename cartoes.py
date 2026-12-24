@@ -157,9 +157,8 @@ def output(code,original,row):
     tags+='\n<meta name="ug-code" content="'+esc(original)+'">'
     doc=re.sub(r'<title>.*?<link rel="icon"',lambda m:'<title>'+esc(title)+'</title>\n'+tags+'\n<link rel="icon"',tpl,flags=re.S)
     if original not in managed:
-        doc=doc.replace('<title>','<meta name="ug-route" content="'+esc(route)+'"><title>').replace('/go.js','/direto.js')
+        doc=doc.replace('<title>','<meta name="ug-route" content="'+esc(route)+'"><title>').replace('/go.js','/direto.js?v=144')
         if route in extra_versions:
-            doc=doc.replace('/direto.js"','/direto.js?v=142"')
             # O botão só usa o atalho se o cartão reproduz a prévia desta edição.
             if [fields[k] for k in ('title','description','image')]==entries[route]:
                 extra_cards[code]=extra_versions[route]
