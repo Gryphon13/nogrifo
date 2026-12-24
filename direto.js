@@ -1,3 +1,13 @@
+function androidSource(ref){
+  const apps={
+    'com.whatsapp':'whatsapp','com.whatsapp.w4b':'whatsapp',
+    'com.instagram.android':'instagram','com.instagram.lite':'instagram',
+    'com.facebook.katana':'facebook','com.facebook.lite':'facebook',
+    'com.google.android.youtube':'youtube','com.google.android.googlequicksearchbox':'google'
+  };
+  const id=ref.hostname.toLowerCase();
+  return !ref.username&&!ref.password&&!ref.port&&Object.hasOwn(apps,id)?apps[id]:'outros';
+}
 // Destinos gerados a partir de conteúdo público. Nunca aceita um destino na URL.
 const route=document.querySelector('meta[name="ug-route"]').content;
 if(/^#(obra|escolhas|extras|contraponto\/ler)\/[^#?]+$|^#(analises|inicio)\?(arquivo=acervo|ref=[a-f0-9]{16})$/.test(route)){
@@ -15,10 +25,10 @@ if(/^#(obra|escolhas|extras|contraponto\/ler)\/[^#?]+$|^#(analises|inicio)\?(arq
     if([...Object.values(channels),'google','busca','outros'].includes(source))u.searchParams.set('utm_source',source);
     else if(document.referrer){
       try{
-        const host=new URL(document.referrer).hostname;
+        const ref=new URL(document.referrer),host=ref.hostname;
         const sites={instagram:['instagram.com'],facebook:['facebook.com','fb.com'],whatsapp:['whatsapp.com','wa.me'],
           youtube:['youtube.com','youtu.be'],substack:['substack.com'],google:['google.com','google.com.br'],busca:['bing.com','duckduckgo.com','search.yahoo.com']};
-        const key=Object.keys(sites).find(k=>sites[k].some(s=>host===s||host.endsWith('.'+s)));
+        const key=ref.protocol==='android-app:'?androidSource(ref):Object.keys(sites).find(k=>sites[k].some(s=>host===s||host.endsWith('.'+s)));
         if(key)u.searchParams.set('utm_source',key);
         else if(!['www.universogryphon.com.br','universogryphon.com.br','nogrifo.com.br'].includes(host))u.searchParams.set('utm_source','outros');
       }catch{}
