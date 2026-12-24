@@ -27,6 +27,7 @@ jobs:
           sparse-checkout: |
             obra
             ensaio
+            extra
             covers
       - uses: actions/setup-node@v4
         with:
