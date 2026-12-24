@@ -86,10 +86,13 @@ index=read(base/'previas.json',{})
 assert len(index)>100
 works=rows('works?published=eq.true&select=id,title,kind,collected,genres&order=id')
 series=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""import {shelves} from './leituras.js';let s='';for await(const b of process.stdin)s+=b;console.log(JSON.stringify(shelves(JSON.parse(s)).filter(g=>g.volumes)))"""],cwd=base,input=json.dumps([w for w in works if w['collected'] and w['kind'] in ['Livro','HQ','Mangá']]).encode()))
-entries={}
+entries={};extra_versions={};extra_cards={}
 for route,p in index.items():
     raw=(base/p/'index.html').read_text()
     def prop(n):return html.unescape(re.search('<meta property="og:'+n+'" content="([^"]*)"',raw)[1])
+    if route.startswith('extras/'):
+        version=re.search(r'<meta name="ug-version" content="([0-9]+)">',raw)
+        if version:extra_versions['#'+unquote(route)]=version[1]
     img=prop('image')
     if img==host+p+'capa.jpg':img+='?v='+hashlib.sha256((base/p/'capa.jpg').read_bytes()).hexdigest()[:10]
     entries['#'+unquote(route)]=[prop('title'),prop('description'),img]
@@ -155,6 +158,11 @@ def output(code,original,row):
     doc=re.sub(r'<title>.*?<link rel="icon"',lambda m:'<title>'+esc(title)+'</title>\n'+tags+'\n<link rel="icon"',tpl,flags=re.S)
     if original not in managed:
         doc=doc.replace('<title>','<meta name="ug-route" content="'+esc(route)+'"><title>').replace('/go.js','/direto.js')
+        if route in extra_versions:
+            doc=doc.replace('/direto.js"','/direto.js?v=142"')
+            # O botão só usa o atalho se o cartão reproduz a prévia desta edição.
+            if [fields[k] for k in ('title','description','image')]==entries[route]:
+                extra_cards[code]=extra_versions[route]
         doc=doc.replace('href="'+host+'"','href="'+esc(host+route)+'"').replace('Ir para a página inicial','Abrir no Universo Gryphon')
     else:doc=doc.replace('/go.js','/go.js?v=128')
     Path(code).mkdir(exist_ok=True)
@@ -190,6 +198,6 @@ save('reservas.json',reserved)
 for code in managed:
     if code not in cards or not (Path(code)/'index.html').is_file():
         raise ValueError('Falta a prévia do atalho '+code)
-save('catalogo.json',{'routes':routes,'codes':sorted(cards),'warnings':warnings,'aliases':{k[6:]:c for k,c in reserved.items() if k.startswith('alias:') and c in cards}})
+save('catalogo.json',{'extraVersions':extra_cards,'routes':routes,'codes':sorted(cards),'warnings':warnings,'aliases':{k[6:]:c for k,c in reserved.items() if k.startswith('alias:') and c in cards}})
 save('detalhes.json',details)
 print(len(cards),'cartões,',len(media),'links de mídia,',len(warnings),'avisos')
