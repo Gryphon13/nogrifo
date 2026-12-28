@@ -17,3 +17,7 @@ O domínio **nogrifo.com.br** abre caminhos curtos para o Universo Gryphon. Para
 - Preservar a ramificação main e as reservas de nomes, catálogo, detalhes, artes e mídias. Conferir o domínio personalizado, HTTPS e os endereços do projeto de dados. Restaurar os registros de atalhos do acervo antes de regenerar. Reutilizar nomes antigos para outro conteúdo pode quebrar links em circulação.
 - A [rotina](.github/workflows/cartoes.yml) consulta obra, ensaio, extra e covers do repositório principal. A fila usa a credencial de Actions deste repositório no Vault. Há reserva nos minutos 08 e 38. Nunca testar com publicação real.
 - Verificar na cópia isolada uma ficha, um ensaio, os dois Grifos, um atalho pausado, um inexistente e um antigo. Conferir título, foto, endereço final e canal. Só liberar a nova versão depois de revisar as diferenças. Não editar as páginas geradas à mão.
+
+## Verificar a retirada de uma pauta
+
+Com Python e a versão de Pillow indicada na rotina, rode `python3 -B -m unittest test_cartoes`. O teste usa arquivos temporários e consultas simuladas. Confira que a página retirada usa o modelo geral, que o JPEG antigo passa a ser a arte de início e que o catálogo e os detalhes deixam de listar a pauta. Uma nova aprovação deve gerar a imagem correspondente. As reservas de nomes e o histórico são preservados.

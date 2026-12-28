@@ -50,6 +50,7 @@ def register(code,route,title,desc,cover,source='',note=''):
         if code in managed and routes.get(route,'').startswith(('ler-','post-')):routes[route]=code
         else:routes.setdefault(route,code)
 Path('arte').mkdir(exist_ok=True)
+generated=set()
 def banner(code,title,covers):
     path=Path('arte')/(code+'.jpg')
     im=Image.new('RGB',(960,504),'#12233b')
@@ -81,6 +82,7 @@ def banner(code,title,covers):
         except Exception:continue
     d.text((52,427),'nogrifo.com.br',font=face(25),fill='#85d7ff')
     im.save(path,quality=87)
+    generated.add(code)
     return ng+str(path)+'?v='+hashlib.sha256(path.read_bytes()).hexdigest()[:10]
 index=read(base/'previas.json',{})
 assert len(index)>100
@@ -187,11 +189,21 @@ for token,row in media.items():
     Path('midia').mkdir(exist_ok=True)
     save('midia/'+token+'.json',row)
 # Manter links de edições anteriores e retirar somente as prévias de conteúdo despublicado.
-for code in (set(old.get('codes',[]))|set(old.get('aliases',{})))-cards.keys()-{k[6:] for k,v in reserved.items() if k.startswith('alias:') and v in cards}:
+removed=(set(old.get('codes',[]))|set(old.get('aliases',{})))-cards.keys()-{k[6:] for k,v in reserved.items() if k.startswith('alias:') and v in cards}
+for code in removed:
     page=Path(code)/'index.html'
     if re.fullmatch('[a-z0-9-]{1,60}',code) and page.exists() and 'ug-code' in page.read_text() and code not in blocked:
         if 'name="ug-route" content="#' in page.read_text() and '?ref=' in page.read_text():continue
         page.write_text(tpl)
+# Uma imagem pode sobreviver à página ou ficar para trás quando o destino
+# passa a usar a foto da obra. Incluir pautas já ausentes do catálogo anterior.
+fixed={'inicio','noticias','indica','acervo-videos'}
+for path in Path('arte').glob('*.jpg'):
+    code=path.stem
+    if code in generated or code in fixed or path.is_symlink():continue
+    if code in removed or re.fullmatch(r'post-[0-9a-f]{8}(?:-[0-9]+)?',code):
+        if 'inicio' not in generated:banner('inicio','Universo Gryphon',[])
+        path.write_bytes(Path('arte/inicio.jpg').read_bytes())
 save('reservas.json',reserved)
 # Uma campanha pode compartilhar destino com outras. Cada código precisa de página própria.
 for code in managed:
