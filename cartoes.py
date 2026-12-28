@@ -98,8 +98,11 @@ for route,p in index.items():
     img=prop('image')
     if img==host+p+'capa.jpg':img+='?v='+hashlib.sha256((base/p/'capa.jpg').read_bytes()).hexdigest()[:10]
     entries['#'+unquote(route)]=[prop('title'),prop('description'),img]
+members={}
 for g in series:
-    w=g['volumes'][0]['work']
+    w=next((v['work'] for v in g['volumes'] if '#obra/'+v['work']['id'] in entries),None)
+    if not w:continue
+    members['#obra/series:'+g['key']]={v['work']['id']:v['number'] for v in g['volumes']}
     entries['#obra/series:'+g['key']]=[g['name'],str(len(g['volumes']))+' '+g['unit']+' · '+w['kind'],entries['#obra/'+w['id']][2]]
 for pick in rows('picks?select=id,work_id,quote&order=id'):
     w=entries.get('#obra/'+pick['work_id'])
@@ -119,6 +122,7 @@ for code,r in managed.items():
             for w in works:
                 if not w['collected']:continue
                 if code=='lps-sem-infantil' and w['kind']=='LP' and 'Infantil' not in (w['genres'] or []) or code=='mangas' and w['kind']=='Mangá' or code=='livros-livro' and w['kind']=='Livro':
+                    if '#obra/'+w['id'] not in entries:continue
                     covers.append(entries['#obra/'+w['id']][2])
                     if len(covers)==4:break
         register(code,dest,title,'Seleção de Fábio Souza · Universo Gryphon' if r['kind']=='list' else 'Encontra lá no Grifo · Universo Gryphon',banner(code,title,covers))
@@ -180,6 +184,10 @@ for code,row in cards.items():
             if dest:routes[dest]=alias
     output(code,code,row)
     details[code]=[row[1],row[2][:240],row[3],row[5],change.get('updated')]
+    if code not in managed:
+        route=unquote(dest)
+        details[code].append(route)
+        if route in members:details[code].append(members[route])
 for key,code in reserved.items():
     if key.startswith('alias:') and code in cards and key[6:] not in cards:
         output(key[6:],code,cards[code])
